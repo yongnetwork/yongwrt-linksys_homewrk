@@ -93,6 +93,12 @@ for (let phy_name, phy in board.wlan) {
 			num_global_macaddr = board.wlan.defaults.ssids?.[band_name]?.mac_count;
 		}
 
+		// The default channel is picked under the world regdomain, but CN has
+		// no channels 100-144. A radio for the upper 5 GHz band would not start.
+		if (band_name == '5g' && (country || "CN") == "CN" &&
+		    channel >= 100 && channel <= 144)
+			channel = 149;
+
 		if (length(info.radios) > 0)
 			id += `\nset ${s}.radio='${radio.index}'`;
 

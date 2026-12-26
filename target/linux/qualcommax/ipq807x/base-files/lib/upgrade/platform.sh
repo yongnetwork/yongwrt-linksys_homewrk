@@ -263,7 +263,10 @@ platform_do_upgrade() {
 	xiaomi,ax3600-stock|\
 	xiaomi,ax9000-stock)
 		part_num="$(fw_printenv -n flag_boot_rootfs)"
-		if [ "$part_num" -eq "1" ]; then
+		# Single big "rootfs" written by a custom U-Boot's partition
+		# table: there is no rootfs_1 to switch to, so always use rootfs.
+		[ -n "$(find_mtd_index rootfs_1)" ] || part_num=0
+		if [ "$part_num" = "1" ]; then
 			CI_UBIPART="rootfs_1"
 			target_num=1
 			# Reset fail flag for the current partition

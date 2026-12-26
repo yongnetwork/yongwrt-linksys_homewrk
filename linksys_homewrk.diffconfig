@@ -1,0 +1,12 @@
+CONFIG_TARGET_qualcommax=y
+CONFIG_TARGET_qualcommax_ipq807x=y
+CONFIG_TARGET_qualcommax_ipq807x_DEVICE_linksys_homewrk=y
+CONFIG_ALL_KMODS=y
+# CONFIG_FEED_video is not set
+CONFIG_KMODS_REPO="https://pub-8f420f5d71844883a405d626739a0f4c.r2.dev"
+# CONFIG_NSS_MEM_PROFILE_HIGH is not set
+CONFIG_NSS_MEM_PROFILE_MEDIUM=y
+CONFIG_PACKAGE_kmod-crypto-acompress=y
+CONFIG_PACKAGE_kmod-lib-lzo=y
+CONFIG_PACKAGE_kmod-zram=y
+CONFIG_PACKAGE_luci-theme-argon=y

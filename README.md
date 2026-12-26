@@ -1,93 +1,151 @@
-<img src="https://avatars.githubusercontent.com/u/53193414?s=200&v=4" alt="logo" width="200" height="200" align="right">
+![Yongwrt for Linksys HomeWRK](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
 
-# Project ImmortalWrt
+# Yongwrt for Linksys HomeWRK
 
-ImmortalWrt is a fork of [OpenWrt](https://openwrt.org), with more packages ported, more devices supported, default optimized profiles and localization modifications for mainland China users.<br/>
-Compared to upstream, we allow to use (non-upstreamable) modifications/hacks to provide better feature/performance/support.
+**简体中文** | [繁體中文](README.zh-TW.md) | [English](README.en.md)
 
-Default login address: http://192.168.1.1 or http://immortalwrt.lan, username: __root__, password: _none_.
+Linksys HomeWRK(IPQ8174)的 Yongwrt 固件源码，950 MiB 大分区，分普通版和 NSS 版：
 
-## Download
-Built firmware images are available for many architectures and come with a package selection to be used as WiFi home router. To quickly find a factory image usable to migrate from a vendor stock firmware to ImmortalWrt, try the *Firmware Selector*.
+- [`main` 分支](https://github.com/yongnetwork/yongwrt-linksys_homewrk/tree/main):普通版，基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12(上游提交 `3a0f609352e0`,原说明见 [README-ImmortalWrt.md](https://github.com/yongnetwork/yongwrt-linksys_homewrk/blob/main/README-ImmortalWrt.md))
+- [`nss` 分支](https://github.com/yongnetwork/yongwrt-linksys_homewrk/tree/nss):NSS 版，基于 [JuliusBairaktaris/openwrt-ppe-nss](https://github.com/JuliusBairaktaris/openwrt-ppe-nss)(上游提交 `276a87d594`,原说明见 [README-openwrt-ppe-nss.md](https://github.com/yongnetwork/yongwrt-linksys_homewrk/blob/nss/README-openwrt-ppe-nss.md))
 
-- [ImmortalWrt Firmware Selector](https://firmware-selector.immortalwrt.org/)
+本仓库只有固件源码，不含 U-Boot 和分区表。
 
-If your device is supported, please follow the **Info** link to see install instructions or consult the support resources listed below.
+**固件下载:<https://github.com/yongnetwork/yongwrt-linksys_homewrk/releases/latest>**
 
-## Development
-To build your own firmware you need a GNU/Linux, BSD or macOS system (case sensitive filesystem required). Cygwin is unsupported because of the lack of a case sensitive file system.<br/>
+**刷机教程:<https://www.getpicion.com/archives/8826>**
 
-  ### Requirements
-  To build with this project, Debian 11 is preferred. And you need use the CPU based on AMD64 architecture, with at least 4GB RAM and 25 GB available disk space. Make sure the __Internet__ is accessible.
+## 刷之前先看
 
-  The following tools are needed to compile ImmortalWrt, the package names vary between distributions.
+- 要先按教程刷入定制 U-Boot 和 950 MiB 大分区表，再刷固件。原厂系统没有 root 密码，第一次只能拆机接 TTL 刷。
+- 刷入大分区表后，两个原厂系统都不能启动。请先备份全部分区;恢复原厂没有在测试机上实测。
+- 只在**一台 HomeWRK**(美光 1 GiB 闪存，原厂系统 TanazaOS)上实测过。其他 MX4300 / MX4301 请先核对分区布局，不一样的不要刷。
+- 两版互换请在 U-Boot 网页刷，不要保留配置。
+- 进 U-Boot 网页：拔电，按住 reset 插电，灯闪约 3 秒后松开，打开 http://192.168.1.1 。打不开就把电脑设成固定 IP `192.168.1.3`。
 
-  - Here is an example for Debian/Ubuntu users:<br/>
-    - Method 1:
-      <details>
-        <summary>Setup dependencies via APT</summary>
+## 硬件
 
-        ```bash
-        sudo apt update -y
-        sudo apt full-upgrade -y
-        sudo apt install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
-          bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib \
-          g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev \
-          libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
-          libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano \
-          ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils \
-          python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
-          upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
-        ```
-      </details>
-    - Method 2:
-      ```bash
-      sudo bash -c 'bash <(curl -s https://build-scripts.immortalwrt.org/init_build_environment.sh)'
-      ```
+| 项目 | 参数 |
+| --- | --- |
+| SoC | Qualcomm IPQ8174,4 核 Cortex-A53 |
+| 内存 / 闪存 | 2 GiB / 1 GiB NAND(页 4 KiB,块 256 KiB) |
+| 网口 | WAN + LAN1-3,全千兆(QCA8075) |
+| 无线 | 2.4 GHz、5 GHz 低频段(36-64)、5 GHz 高频段(国家码 CN 时为 149-165),ath11k |
+| 指示灯 | 1 个 RGB 灯(PCA9633,I2C) |
 
-  Note:
-  - Do everything as an unprivileged user, not root, without sudo.
-  - Using CPUs based on other architectures should be fine to compile ImmortalWrt, but more hacks are needed - No warranty at all.
-  - You must __not__ have spaces or non-ascii characters in PATH or in the work folders on the drive.
-  - If you're using Windows Subsystem for Linux (or WSL), removing Windows folders from PATH is required, please see [Build system setup WSL](https://openwrt.org/docs/guide-developer/build-system/wsl) documentation.
-  - Using macOS as the host build OS is __not__ recommended. No warranty at all. You can get tips from [Build system setup macOS](https://openwrt.org/docs/guide-developer/build-system/buildroot.exigence.macosx) documentation.
-  - For more details, please see [Build system setup](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem) documentation.
+## 普通版和 NSS 版
 
-  ### Quickstart
-  1. Run `git clone -b <branch> --single-branch --filter=blob:none https://github.com/immortalwrt/immortalwrt` to clone the source code.
-  2. Run `cd immortalwrt` to enter source directory.
-  3. Run `./scripts/feeds update -a` to obtain all the latest package definitions defined in feeds.conf / feeds.conf.default
-  4. Run `./scripts/feeds install -a` to install symlinks for all obtained packages into package/feeds/
-  5. Run `make menuconfig` to select your preferred configuration for the toolchain, target system & firmware packages.
-  6. Run `make` to build your firmware. This will download all sources, build the cross-compile toolchain and then cross-compile the GNU/Linux kernel & all chosen applications for your target system.
+| 项目 | 普通版 | NSS 版 |
+| --- | --- | --- |
+| 系统 / 内核 | ImmortalWrt 25.12 / 6.12 | OpenWrt 开发版 / 7.3 |
+| 转发 | CPU + 内核流量卸载 | 有线走 PPE 硬件转发，Wi-Fi 走 NSS 12.5 固件 |
+| 开机后可用内存 | 约 1.65 GB | 约 1.56 GB |
+| 插件空间 | 约 821 MB | 约 818 MB |
+| Wi-Fi 默认状态 | 开启，**没有密码** | 关闭，设好密码再打开 |
+| 固件文件名 | `immortalwrt-*` | `openwrt-*-nss-*` |
+| 适合 | 求稳、软件包齐全 | 想要 CPU 余量，能接受开发版系统 |
 
-  ### Related Repositories
-  The main repository uses multiple sub-repositories to manage packages of different categories. All packages are installed via the OpenWrt package manager called opkg. If you're looking to develop the web interface or port packages to ImmortalWrt, please find the fitting repository below.
-  - [LuCI Web Interface](https://github.com/immortalwrt/luci): Modern and modular interface to control the device via a web browser.
-  - [ImmortalWrt Packages](https://github.com/immortalwrt/packages): Community repository of ported packages.
-  - [OpenWrt Routing](https://github.com/openwrt/routing): Packages specifically focused on (mesh) routing.
-  - [OpenWrt Video](https://github.com/openwrt/video): Packages specifically focused on display servers and clients (Xorg and Wayland).
+## 改动
 
-## Support Information
-For a list of supported devices see the [OpenWrt Hardware Database](https://openwrt.org/supported_devices)
-  ### Documentation
-  - [Quick Start Guide](https://openwrt.org/docs/guide-quick-start/start)
-  - [User Guide](https://openwrt.org/docs/guide-user/start)
-  - [Developer Documentation](https://openwrt.org/docs/guide-developer/start)
-  - [Technical Reference](https://openwrt.org/docs/techref/start)
+普通版(`main`):
 
-  ### Support Community
-  - Support Chat: group [@ctcgfw_openwrt_discuss](https://t.me/ctcgfw_openwrt_discuss) on [Telegram](https://telegram.org/).
-  - Support Chat: group [#immortalwrt](https://matrix.to/#/#immortalwrt:matrix.org) on [Matrix](https://matrix.org/).
+- **MAC 地址**:从 devinfo 分区读取原厂 MAC,WAN 用原厂 MAC,LAN 加 1。上游 25.12 没有设置，网口会用随机地址。
+- **5 GHz 高频段**:上游默认选 100 信道，国家码 CN 下不开放，起不来。现在默认改用 149。
+- **内核配置**:补上几个 AN8855 选项，避免编译时停下来询问。
 
-## License
-ImmortalWrt is licensed under [GPL-2.0-only](https://spdx.org/licenses/GPL-2.0-only.html).
+NSS 版(`nss`):
 
-## Acknowledgements
-<table>
-  <tr>
-    <td><a href="https://dlercloud.com/"><img src="https://user-images.githubusercontent.com/22235437/111103249-f9ec6e00-8588-11eb-9bfc-67cc55574555.png" width="183" height="52" border="0" alt="Dler Cloud"></a></td>
-    <td><a href="https://www.jetbrains.com/"><img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_square.png" width="120" height="120" border="0" alt="JetBrains Black Box Logo logo"></a></td>
-    <td><a href="https://sourceforge.net/"><img src="https://sourceforge.net/sflogo.php?type=17&group_id=3663829" alt="SourceForge" width=200></a></td>
-  </tr>
-</table>
+- **MAC 地址**:定制 U-Boot 会改写设备树的分区节点，读不到 devinfo 里的 MAC,所以在启动早期由脚本设置，规则和普通版相同。
+- **默认无线**:`files/etc/config/wireless` 预设三个频段(36 / 1 / 149 信道),都默认关闭、没有密码。
+- **默认设置**:时区上海，国内 NTP 服务器。
+- **feeds**:`feeds.conf.default` 锁定到当时编译用的提交。
+
+两版都有:Argon 主题并设为默认、中文界面、主机名 Yongwrt、`CONFIG_KMODS_REPO` 选项(内核模块源指向自建仓库，见下文)。分区都从闪存里的分区表读取。
+
+源码树里还有同一作者其他 qualcommax 机型的改动，一起保留。
+
+## 实测
+
+2026-12-26 在真机上实测：
+
+- **两版都通过**:U-Boot 网页刷入闪存、四个网口、三个频段、保留配置的系统内升级、在线安装内核模块。
+- **NSS 版满载**:局域网平均 761 Mbps 持续灌入 10 分钟，同时多次跑满宽带下载，没有重启和报错，最高 47 °C。
+- **还没测**:连续运行几天的稳定性、千兆宽带、PPPoE 拨号、恢复原厂。
+
+测速条件：中国移动 300M/50M,WAN 接主路由;手机安卓 17、插电、约 2 米,speedtest.cn,每项一次;有线是电脑经路由器上网，两版用同一个程序和同一批站点。NSS 版测速时从内存启动，Wi-Fi 有加密;普通版测速时没有加密。
+
+| 项目(Mbps,下载 / 上传) | 普通版 | NSS 版 |
+| --- | --- | --- |
+| 电脑有线 | 349 / 35 | 348 / 35 |
+| 手机 5G 高频段(149) | 397 / 37 | 378 / 35 |
+| 手机 5G 低频段(36) | 318 / 37 | 386 / 36 |
+| 手机 2.4G | 106 / 25 | 130 / 36 |
+| 下载时路由器 CPU | 3-27% | 0-7% |
+
+两版都能跑满 300M 宽带，速度高低不能说明谁更快。可靠的区别是 CPU 占用。
+
+## 编译
+
+需要 Linux 编译环境，依赖和 OpenWrt 官方要求相同。
+
+普通版:
+
+```sh
+git clone https://github.com/yongnetwork/yongwrt-linksys_homewrk.git
+cd yongwrt-linksys_homewrk
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp linksys_homewrk.diffconfig .config
+make defconfig
+make download -j8
+make -j$(nproc) IGNORE_ERRORS=m
+```
+
+NSS 版:
+
+```sh
+git clone -b nss https://github.com/yongnetwork/yongwrt-linksys_homewrk.git yongwrt-linksys_homewrk-nss
+cd yongwrt-linksys_homewrk-nss
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp linksys_homewrk-nss.diffconfig .config
+make defconfig
+make download -j8
+make -j$(nproc) IGNORE_ERRORS=m
+```
+
+产物在 `bin/targets/qualcommax/ipq807x/`:
+
+- `*-initramfs-uImage.itb`:内存启动用
+- `*-squashfs-factory.ubi`:在定制 U-Boot 网页里首次刷入用
+- `*-squashfs-sysupgrade.bin`:在系统里升级用
+
+关于编译配置:
+
+- 开了 `CONFIG_ALL_KMODS`,会把全部内核模块都编出来，耗时很长。只想要固件镜像的话，删掉这一行。
+- 有几个可选模块编译不过，所以要加 `IGNORE_ERRORS=m` 跳过，不影响固件。
+- `CONFIG_KMODS_REPO` 指向作者发布的内核模块源。只有内核 vermagic 完全一致的固件才能装那里的模块(普通版 `6f580f40…`,NSS 版 `cd910537…`)。自己编的固件 vermagic 一般不同，请删掉这一行，或者改成你自己的源。发布脚本是 [scripts/publish-kmods.sh](scripts/publish-kmods.sh)。
+
+普通版编译时用的 feeds 版本:
+
+| feed | 提交 |
+| --- | --- |
+| packages | `84bd86384928` |
+| luci | `d6167ea0645c` |
+| routing | `cc66db23430a` |
+| telephony | `2618106d5846` |
+
+## 默认设置
+
+- 管理地址 `192.168.1.1`,用户 `root`,无密码，刷完请马上设置
+- 主机名 `Yongwrt`
+- 普通版的 Wi-Fi 默认开启且没有密码，请马上设置;NSS 版默认关闭
+
+## 致谢
+
+- NSS / PPE 硬件转发来自 [JuliusBairaktaris/openwrt-ppe-nss](https://github.com/JuliusBairaktaris/openwrt-ppe-nss) 和 [Qualcommax_NSS_Builder](https://github.com/JuliusBairaktaris/Qualcommax_NSS_Builder)
+- Argon 主题来自 [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)(Apache-2.0)
+
+## 许可
+
+和 OpenWrt / ImmortalWrt 一样，以 GPL-2.0 发布，见 [COPYING](COPYING)。

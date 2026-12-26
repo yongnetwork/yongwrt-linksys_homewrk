@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-2.0-or-later OR MIT
+
+/* The Redmi AX3000 (RA81) is the Xiaomi AX3000 v1 board under another name:
+ * the AP-MP02.1 tree in its stock kernel is identical to the v1's, and so are
+ * the partition table and everything up to the CDT. Only the radio
+ * calibration in the stock board files differs.
+ */
+#include "ipq5018-ax3000-v1.dts"
+
+/ {
+	model = "Redmi AX3000 (U-Boot mod)";
+	compatible = "xiaomi,redmi-ax3000-ubootmod", "xiaomi,redmi-ax3000", "qcom,ipq5018";
+
+	chosen {
+		/* The rootfs is the second volume in the only UBI on the flash. */
+		bootargs-append = " console=ttyMSM0,115200n8 ubi.mtd=rootfs root=/dev/ubiblock0_1 coherent_pool=2M";
+	};
+};
+
+/* Goes with the rewritten partition table that comes with the replacement
+ * U-Boot: everything from the end of crash_syslog to the end of the flash is
+ * one 117.5 MiB partition holding a single UBI, with the kernel, rootfs and
+ * rootfs_data as volumes in it.
+ *
+ * It must not be flashed on a device that still has the stock table: there
+ * the same range holds rootfs, rootfs_1, overlay and rsvd0.
+ */
+&qpic_nand {
+	flash@0 {
+		partitions {
+			/delete-node/ partition@a80000;
+			/delete-node/ partition@2e80000;
+
+			partition@a80000 {
+				label = "rootfs";
+				reg = <0x00a80000 0x07580000>;
+			};
+		};
+	};
+};
+
+&wifi {
+	qcom,ath11k-calibration-variant = "Redmi-AX3000";
+};
+
+&wifi1 {
+	qcom,ath11k-calibration-variant = "Redmi-AX3000";
+};
