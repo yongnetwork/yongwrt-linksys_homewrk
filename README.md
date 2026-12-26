@@ -1,104 +1,151 @@
-# OpenWrt with PPE and NSS offload for IPQ807x and IPQ60xx
+![Yongwrt for Linksys HomeWRK](https://www.getpicion.com/wp-content/uploads/2026/12/image-9.png)
 
-OpenWrt main with hardware offload for Qualcomm IPQ807x and IPQ60xx routers
-in the `qualcommax` target, such as the Xiaomi AX3600, Redmi AX6, Linksys
-MX4300 and MR7350, Dynalink DL-WRX36 and GL.iNet GL-AX1800. It runs
-OpenWrt's upstream `qca_edma` and `qca_ppe` ethernet and DSA drivers on
-kernel 6.18 and uses only in-kernel offload interfaces: no ECM, no NSS
-qdiscs and no vendor NSS host driver.
+# Yongwrt for Linksys HomeWRK
 
-| Traffic | Engine | Kernel interface |
-|---|---|---|
-| Routed IPv4/IPv6, NAT, PPPoE, 802.1Q VLAN | PPE | fw4 flowtable (`flow_offloading_hw`) |
-| Bridging, VLAN filtering, multicast snooping | PPE | switchdev |
-| SQM shaping and queue classes | PPE | tc qdisc and flower offload, DCB |
-| Wi-Fi data path of the SoC radios | NSS | `nss-wifi-drv`, ath11k |
-| Routed and bridged flows with a Wi-Fi end | NSS | fw4 flowtable, bridge conntrack |
-| Routed multicast to Wi-Fi | NSS | kernel multicast routing (MFC) |
-| Routed flows over a cellular modem (raw-IP device) | NSS | fw4 flowtable |
+**简体中文** | [繁體中文](README.zh-TW.md) | [English](README.en.md)
 
-The PPE is the packet engine in the SoC's switch; `qca_ppe` programs it
-without firmware. `nss-wifi-drv` is a small host driver that boots the NSS
-firmware and hands it the ath11k rings. The Wi-Fi offload is on by default
-and is turned off with:
+Linksys HomeWRK(IPQ8174)的 Yongwrt 固件源码，950 MiB 大分区，分普通版和 NSS 版：
+
+- [`main` 分支](https://github.com/yongnetwork/yongwrt-linksys_homewrk/tree/main):普通版，基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) openwrt-25.12(上游提交 `3a0f609352e0`,原说明见 [README-ImmortalWrt.md](https://github.com/yongnetwork/yongwrt-linksys_homewrk/blob/main/README-ImmortalWrt.md))
+- [`nss` 分支](https://github.com/yongnetwork/yongwrt-linksys_homewrk/tree/nss):NSS 版，基于 [JuliusBairaktaris/openwrt-ppe-nss](https://github.com/JuliusBairaktaris/openwrt-ppe-nss)(上游提交 `276a87d594`,原说明见 [README-openwrt-ppe-nss.md](https://github.com/yongnetwork/yongwrt-linksys_homewrk/blob/nss/README-openwrt-ppe-nss.md))
+
+本仓库只有固件源码，不含 U-Boot 和分区表。
+
+**固件下载:<https://github.com/yongnetwork/yongwrt-linksys_homewrk/releases/latest>**
+
+**刷机教程:<https://www.getpicion.com/archives/8826>**
+
+## 刷之前先看
+
+- 要先按教程刷入定制 U-Boot 和 950 MiB 大分区表，再刷固件。原厂系统没有 root 密码，第一次只能拆机接 TTL 刷。
+- 刷入大分区表后，两个原厂系统都不能启动。请先备份全部分区;恢复原厂没有在测试机上实测。
+- 只在**一台 HomeWRK**(美光 1 GiB 闪存，原厂系统 TanazaOS)上实测过。其他 MX4300 / MX4301 请先核对分区布局，不一样的不要刷。
+- 两版互换请在 U-Boot 网页刷，不要保留配置。
+- 进 U-Boot 网页：拔电，按住 reset 插电，灯闪约 3 秒后松开，打开 http://192.168.1.1 。打不开就把电脑设成固定 IP `192.168.1.3`。
+
+## 硬件
+
+| 项目 | 参数 |
+| --- | --- |
+| SoC | Qualcomm IPQ8174,4 核 Cortex-A53 |
+| 内存 / 闪存 | 2 GiB / 1 GiB NAND(页 4 KiB,块 256 KiB) |
+| 网口 | WAN + LAN1-3,全千兆(QCA8075) |
+| 无线 | 2.4 GHz、5 GHz 低频段(36-64)、5 GHz 高频段(国家码 CN 时为 149-165),ath11k |
+| 指示灯 | 1 个 RGB 灯(PCA9633,I2C) |
+
+## 普通版和 NSS 版
+
+| 项目 | 普通版 | NSS 版 |
+| --- | --- | --- |
+| 系统 / 内核 | ImmortalWrt 25.12 / 6.12 | OpenWrt 开发版 / 7.3 |
+| 转发 | CPU + 内核流量卸载 | 有线走 PPE 硬件转发，Wi-Fi 走 NSS 12.5 固件 |
+| 开机后可用内存 | 约 1.65 GB | 约 1.56 GB |
+| 插件空间 | 约 821 MB | 约 818 MB |
+| Wi-Fi 默认状态 | 开启，**没有密码** | 关闭，设好密码再打开 |
+| 固件文件名 | `immortalwrt-*` | `openwrt-*-nss-*` |
+| 适合 | 求稳、软件包齐全 | 想要 CPU 余量，能接受开发版系统 |
+
+## 改动
+
+普通版(`main`):
+
+- **MAC 地址**:从 devinfo 分区读取原厂 MAC,WAN 用原厂 MAC,LAN 加 1。上游 25.12 没有设置，网口会用随机地址。
+- **5 GHz 高频段**:上游默认选 100 信道，国家码 CN 下不开放，起不来。现在默认改用 149。
+- **内核配置**:补上几个 AN8855 选项，避免编译时停下来询问。
+
+NSS 版(`nss`):
+
+- **MAC 地址**:定制 U-Boot 会改写设备树的分区节点，读不到 devinfo 里的 MAC,所以在启动早期由脚本设置，规则和普通版相同。
+- **默认无线**:`files/etc/config/wireless` 预设三个频段(36 / 1 / 149 信道),都默认关闭、没有密码。
+- **默认设置**:时区上海，国内 NTP 服务器。
+- **feeds**:`feeds.conf.default` 锁定到当时编译用的提交。
+
+两版都有:Argon 主题并设为默认、中文界面、主机名 Yongwrt、`CONFIG_KMODS_REPO` 选项(内核模块源指向自建仓库，见下文)。分区都从闪存里的分区表读取。
+
+源码树里还有同一作者其他 qualcommax 机型的改动，一起保留。
+
+## 实测
+
+2026-12-26 在真机上实测：
+
+- **两版都通过**:U-Boot 网页刷入闪存、四个网口、三个频段、保留配置的系统内升级、在线安装内核模块。
+- **NSS 版满载**:局域网平均 761 Mbps 持续灌入 10 分钟，同时多次跑满宽带下载，没有重启和报错，最高 47 °C。
+- **还没测**:连续运行几天的稳定性、千兆宽带、PPPoE 拨号、恢复原厂。
+
+测速条件：中国移动 300M/50M,WAN 接主路由;手机安卓 17、插电、约 2 米,speedtest.cn,每项一次;有线是电脑经路由器上网，两版用同一个程序和同一批站点。NSS 版测速时从内存启动，Wi-Fi 有加密;普通版测速时没有加密。
+
+| 项目(Mbps,下载 / 上传) | 普通版 | NSS 版 |
+| --- | --- | --- |
+| 电脑有线 | 349 / 35 | 348 / 35 |
+| 手机 5G 高频段(149) | 397 / 37 | 378 / 35 |
+| 手机 5G 低频段(36) | 318 / 37 | 386 / 36 |
+| 手机 2.4G | 106 / 25 | 130 / 36 |
+| 下载时路由器 CPU | 3-27% | 0-7% |
+
+两版都能跑满 300M 宽带，速度高低不能说明谁更快。可靠的区别是 CPU 占用。
+
+## 编译
+
+需要 Linux 编译环境，依赖和 OpenWrt 官方要求相同。
+
+普通版:
 
 ```sh
-uci set nss-wifi.general.offload='0'; uci commit nss-wifi; reboot
-```
-
-The Xiaomi AX3600 is the test board. Other boards are built but not tested
-by the maintainer, and IPQ60xx is not tested at all. Reports are welcome.
-
-## Images
-
-Find your router on **[ppenss.github.io](https://ppenss.github.io/)**:
-sysupgrade images for 41 IPQ807x and 24 IPQ60xx boards, custom images,
-the kernel modules of each release and updates. The images carry NSS
-firmware 12.5 and 11.4, the last line that supports 802.11s mesh, and boot
-12.5.
-
-The [wiki](https://github.com/JuliusBairaktaris/openwrt-ppe-nss/wiki)
-covers each part of the offload, SQM, bug reports and
-[migrating from edma-nss](https://github.com/JuliusBairaktaris/openwrt-ppe-nss/wiki/Migrating-from-edma-nss).
-[Benchmarks](https://github.com/JuliusBairaktaris/openwrt-ppe-nss/wiki/Benchmarks)
-has the throughput and router CPU of every flow class measured on the AX3600.
-
-## Branches
-
-| Branch | Contents |
-|---|---|
-| `ppe-nss` | The default. [openwrt/openwrt](https://github.com/openwrt/openwrt) `main`, which carries the PPE flowtable, tc and switchdev offload since [openwrt/openwrt#24806](https://github.com/openwrt/openwrt/pull/24806), plus the NSS Wi-Fi series. |
-| `nss-edma-rework` | Archived. The vendor NSS stack (qca-nss-drv, ECM, NSS qdiscs). Final state: tag `archive/nss-edma-rework-final`. |
-
-The NSS Wi-Fi series on `ppe-nss` adds the NSS device tree nodes, the
-`qca_edma` and `qca_ppe` changes that let the NSS firmware share the EDMA
-and PPE with the host, `nss-wifi-drv`, and the ath11k patches that hand the
-data-path rings to the firmware. The only package taken from the
-[nss-packages](https://github.com/JuliusBairaktaris/nss-packages) feed
-(branch `ppe-nss`) is `nss-firmware`.
-
-## Building
-
-```sh
-git clone -b ppe-nss https://github.com/JuliusBairaktaris/openwrt-ppe-nss.git
-cd openwrt-ppe-nss
-cp feeds.conf.default feeds.conf
-echo "src-git nss https://github.com/JuliusBairaktaris/nss-packages.git;ppe-nss" >> feeds.conf
-./scripts/feeds update -a && ./scripts/feeds install -a
-cat seeds/qualcommax-nss-wifi.seed >> .config
+git clone https://github.com/yongnetwork/yongwrt-linksys_homewrk.git
+cd yongwrt-linksys_homewrk
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp linksys_homewrk.diffconfig .config
 make defconfig
-make -j"$(nproc)"
+make download -j8
+make -j$(nproc) IGNORE_ERRORS=m
 ```
 
-[`seeds/qualcommax-nss-wifi.seed`](seeds/qualcommax-nss-wifi.seed) selects
-`kmod-nss-wifi-drv`, `ATH11K_NSS_WIFI` and `wpad-openssl`, which supports
-802.11s mesh. `kmod-nss-wifi-drv` pulls in the NSS firmware of the subtarget,
-both firmware lines included. The rest of the seed is marked optional: the PPE
-SQM and QoS packages, the tc and sched modules, DCB, devlink and routed
-multicast that the release images add.
+NSS 版:
 
-`hw_ppe.qos` for SQM and the PPE QoS LuCI page come from a feed patch and
-a luci fork in the builder. Its
-[README](https://github.com/JuliusBairaktaris/Qualcommax_NSS_Builder#build-it-yourself)
-builds the exact release images.
+```sh
+git clone -b nss https://github.com/yongnetwork/yongwrt-linksys_homewrk.git yongwrt-linksys_homewrk-nss
+cd yongwrt-linksys_homewrk-nss
+./scripts/feeds update -a
+./scripts/feeds install -a
+cp linksys_homewrk-nss.diffconfig .config
+make defconfig
+make download -j8
+make -j$(nproc) IGNORE_ERRORS=m
+```
 
-`ppe-nss` is rebased often. Update with
-`git fetch origin && git reset --hard origin/ppe-nss`, not `git pull`.
+产物在 `bin/targets/qualcommax/ipq807x/`:
 
-## Acknowledgements
+- `*-initramfs-uImage.itb`:内存启动用
+- `*-squashfs-factory.ubi`:在定制 U-Boot 网页里首次刷入用
+- `*-squashfs-sysupgrade.bin`:在系统里升级用
 
-- [Christian Marangi (Ansuel)](https://github.com/Ansuel) for the upstream
-  EDMA and PPE drivers.
-- [Robert Marko (robimarko)](https://github.com/robimarko) for maintaining the
-  OpenWrt qualcommax target.
-- [qosmio](https://github.com/qosmio/openwrt-ipq) for the NSS firmware
-  packaging the feed builds on.
+关于编译配置:
 
-## Support
+- 开了 `CONFIG_ALL_KMODS`,会把全部内核模块都编出来，耗时很长。只想要固件镜像的话，删掉这一行。
+- 有几个可选模块编译不过，所以要加 `IGNORE_ERRORS=m` 跳过，不影响固件。
+- `CONFIG_KMODS_REPO` 指向作者发布的内核模块源。只有内核 vermagic 完全一致的固件才能装那里的模块(普通版 `6f580f40…`,NSS 版 `cd910537…`)。自己编的固件 vermagic 一般不同，请删掉这一行，或者改成你自己的源。发布脚本是 [scripts/publish-kmods.sh](scripts/publish-kmods.sh)。
 
-[GitHub Sponsors](https://github.com/sponsors/JuliusBairaktaris) or
-[PayPal](https://paypal.me/JuliusBairaktaris).
+普通版编译时用的 feeds 版本:
 
-## License
+| feed | 提交 |
+| --- | --- |
+| packages | `84bd86384928` |
+| luci | `d6167ea0645c` |
+| routing | `cc66db23430a` |
+| telephony | `2618106d5846` |
 
-GPL-2.0, see [COPYING](COPYING). The NSS firmware keeps its own license.
+## 默认设置
+
+- 管理地址 `192.168.1.1`,用户 `root`,无密码，刷完请马上设置
+- 主机名 `Yongwrt`
+- 普通版的 Wi-Fi 默认开启且没有密码，请马上设置;NSS 版默认关闭
+
+## 致谢
+
+- NSS / PPE 硬件转发来自 [JuliusBairaktaris/openwrt-ppe-nss](https://github.com/JuliusBairaktaris/openwrt-ppe-nss) 和 [Qualcommax_NSS_Builder](https://github.com/JuliusBairaktaris/Qualcommax_NSS_Builder)
+- Argon 主题来自 [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon)(Apache-2.0)
+
+## 许可
+
+和 OpenWrt / ImmortalWrt 一样，以 GPL-2.0 发布，见 [COPYING](COPYING)。
