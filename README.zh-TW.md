@@ -60,7 +60,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 韌體原始碼，950 MiB 大分區，分普
 
 - **兩版都通過**:U-Boot 網頁刷入快閃記憶體、四個網路埠、三個頻段、保留設定的系統內升級、線上安裝核心模組。
 - **NSS 版滿載**:區域網路平均 761 Mbps 持續灌入 10 分鐘，同時多次跑滿寬頻下載，沒有重啟和報錯，最高 47 °C。
-- **NSS 版套件來源(2026-12-27)**:在另一台 HomeWRK 上線上安裝了 PassWall、OpenClash、HomeProxy、ZeroTier、DiskMan、AdGuard Home 和 Docker，主程式都能執行，後台頁面都能打開，重啟後正常。沒有測代理節點的實際效果。核心模組下載偶爾連線失敗，執行 `apk fix` 重試即可。
+- **NSS 版套件來源(2026-12-27)**:在另一台 HomeWRK 上線上安裝了 PassWall、OpenClash、HomeProxy、ZeroTier、DiskMan、AdGuard Home 和 Docker，後台頁面都能打開，除 OpenClash 外主程式都能執行(OpenClash 的核心要在它的頁面裡另外下載，沒有測)，重啟後正常。沒有測代理節點的實際效果。核心模組下載偶爾連線失敗，執行 `apk fix` 重試即可。
 - **還沒測**:連續執行幾天的穩定性、Gigabit 寬頻、PPPoE 撥號、恢復原廠。
 
 中國移動 300M/50M,WAN 接主路由;手機用 speedtest.cn,每項一次。NSS 版測速時從記憶體開機、Wi-Fi 有加密，普通版沒有加密。

@@ -60,7 +60,7 @@ Tested on real hardware on 2026-12-26:
 
 - **Passed on both**: flashing from the U-Boot web page, all four ports, all three bands, sysupgrade with settings kept, installing kernel modules online.
 - **NSS under load**: 761 Mbps average into the router over the LAN for 10 minutes, with repeated full-speed downloads over the WAN: no reboot, no errors, 47 °C at most.
-- **NSS package source (2026-12-27)**: PassWall, OpenClash, HomeProxy, ZeroTier, DiskMan, AdGuard Home and Docker were installed online on a second HomeWRK. Their main programs run, their pages open, and the router was fine after a reboot. Real proxy nodes were not tested. A kernel module download can occasionally fail to connect; run `apk fix` to retry.
+- **NSS package source (2026-12-27)**: PassWall, OpenClash, HomeProxy, ZeroTier, DiskMan, AdGuard Home and Docker were installed online on a second HomeWRK. All pages open and the main programs run, except that the OpenClash core, which is downloaded separately from its page, was not tested; the router was fine after a reboot. Real proxy nodes were not tested. A kernel module download can occasionally fail to connect; run `apk fix` to retry.
 - **Not tested**: running for several days, gigabit internet, PPPoE, going back to stock.
 
 China Mobile 300M/50M line, WAN connected to the main router; phone results from speedtest.cn, one run each. The NSS build was booted from RAM for the speed tests and its Wi-Fi was encrypted; the normal build's Wi-Fi was open.
