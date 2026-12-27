@@ -43,6 +43,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 韌體原始碼，950 MiB 大分區，分普
 | 套件空間 | 約 821 MB | 約 818 MB |
 | Wi-Fi 預設狀態 | 開啟，**沒有密碼** | 關閉，設好密碼再打開 |
 | 韌體檔名 | `immortalwrt-*` | `openwrt-*-nss-*` |
+| 線上套件來源 | ImmortalWrt 25.12 | ImmortalWrt snapshots(北大鏡像) |
 | 適合 | 求穩、套件齊全 | 想要 CPU 餘裕，能接受開發版系統 |
 
 ## 改動
@@ -50,6 +51,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 韌體原始碼，950 MiB 大分區，分普
 - **MAC 位址(兩版)**:WAN 用 devinfo 分區裡的原廠 MAC,LAN 加 1。NSS 版由開機早期的腳本設定。
 - **5 GHz 高頻段(普通版)**:上游預設選 100 頻道，國家碼 CN 下不開放，無法啟動，現在預設改用 149。
 - **預設無線(NSS 版)**:預設三個頻段(36 / 1 / 149 頻道),都關閉、沒有密碼。
+- **套件來源(NSS 版)**:預設用 ImmortalWrt snapshots 的北京大學鏡像，內建 ImmortalWrt 簽章公鑰;`dnsmasq` 換成 `dnsmasq-full`,`ip-tiny` 換成 `ip-full`,這樣才裝得上 PassWall、OpenClash 等外掛。不要「全部升級」,只裝需要的外掛即可。
 - **兩版都有**:Argon 主題並設為預設、中文介面、主機名 Yongwrt、自建核心模組源。
 
 ## 實測
@@ -58,6 +60,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 韌體原始碼，950 MiB 大分區，分普
 
 - **兩版都通過**:U-Boot 網頁刷入快閃記憶體、四個網路埠、三個頻段、保留設定的系統內升級、線上安裝核心模組。
 - **NSS 版滿載**:區域網路平均 761 Mbps 持續灌入 10 分鐘，同時多次跑滿寬頻下載，沒有重啟和報錯，最高 47 °C。
+- **NSS 版套件來源(2026-12-27)**:在另一台 HomeWRK 上線上安裝了 PassWall、OpenClash、HomeProxy、ZeroTier、DiskMan、AdGuard Home 和 Docker，主程式都能執行，後台頁面都能打開，重啟後正常。沒有測代理節點的實際效果。核心模組下載偶爾連線失敗，執行 `apk fix` 重試即可。
 - **還沒測**:連續執行幾天的穩定性、Gigabit 寬頻、PPPoE 撥號、恢復原廠。
 
 中國移動 300M/50M,WAN 接主路由;手機用 speedtest.cn,每項一次。NSS 版測速時從記憶體開機、Wi-Fi 有加密，普通版沒有加密。
