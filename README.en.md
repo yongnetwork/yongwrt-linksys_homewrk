@@ -43,6 +43,7 @@ This repository holds firmware source only. U-Boot and the partition table are n
 | Space for packages | about 821 MB | about 818 MB |
 | Wi-Fi by default | on, **no password** | off until you set a password |
 | File names | `immortalwrt-*` | `openwrt-*-nss-*` |
+| Online packages | ImmortalWrt 25.12 | ImmortalWrt snapshots (PKU mirror) |
 | Pick it for | stability and a full package set | CPU headroom, if a development snapshot is fine |
 
 ## Changes
@@ -50,6 +51,7 @@ This repository holds firmware source only. U-Boot and the partition table are n
 - **MAC addresses (both)**: the WAN port uses the factory address from the devinfo partition and the LAN ports use that address plus 1. The NSS build sets them in an early boot script, because the custom U-Boot rewrites the partition node of the device tree.
 - **Upper 5 GHz band (normal)**: upstream picks channel 100, which country code CN does not allow, so the radio did not start. The default is now 149.
 - **Default Wi-Fi (NSS)**: three bands on channels 36 / 1 / 149, all off and without a password.
+- **Package source (NSS)**: ImmortalWrt snapshots through the Peking University mirror, with the ImmortalWrt signing key included. `dnsmasq-full` and `ip-full` replace the small versions so that PassWall, OpenClash and similar apps can be installed. Do not upgrade all packages at once, because that replaces parts of the web interface with other versions. Outside China you can replace `https://mirrors.pku.edu.cn/immortalwrt` with `https://downloads.immortalwrt.org` in `/etc/apk/repositories.d/distfeeds.list`.
 - **Both**: Argon as the default theme, Chinese interface, hostname Yongwrt, self-hosted kernel module feed.
 
 ## Test results
@@ -58,6 +60,7 @@ Tested on real hardware on 2026-12-26:
 
 - **Passed on both**: flashing from the U-Boot web page, all four ports, all three bands, sysupgrade with settings kept, installing kernel modules online.
 - **NSS under load**: 761 Mbps average into the router over the LAN for 10 minutes, with repeated full-speed downloads over the WAN: no reboot, no errors, 47 °C at most.
+- **NSS package source (2026-12-27)**: PassWall, OpenClash, HomeProxy, ZeroTier, DiskMan, AdGuard Home and Docker were installed online on a second HomeWRK. Their main programs run, their pages open, and the router was fine after a reboot. Real proxy nodes were not tested. A kernel module download can occasionally fail to connect; run `apk fix` to retry.
 - **Not tested**: running for several days, gigabit internet, PPPoE, going back to stock.
 
 China Mobile 300M/50M line, WAN connected to the main router; phone results from speedtest.cn, one run each. The NSS build was booted from RAM for the speed tests and its Wi-Fi was encrypted; the normal build's Wi-Fi was open.

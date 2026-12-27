@@ -43,6 +43,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 固件源码，950 MiB 大分区，分普通
 | 插件空间 | 约 821 MB | 约 818 MB |
 | Wi-Fi 默认状态 | 开启，**没有密码** | 关闭，设好密码再打开 |
 | 固件文件名 | `immortalwrt-*` | `openwrt-*-nss-*` |
+| 在线软件源 | ImmortalWrt 25.12 | ImmortalWrt snapshots(北大镜像) |
 | 适合 | 求稳、软件包齐全 | 想要 CPU 余量，能接受开发版系统 |
 
 ## 改动
@@ -58,6 +59,7 @@ NSS 版(`nss`):
 - **MAC 地址**:定制 U-Boot 会改写设备树的分区节点，读不到 devinfo 里的 MAC,所以在启动早期由脚本设置，规则和普通版相同。
 - **默认无线**:`files/etc/config/wireless` 预设三个频段(36 / 1 / 149 信道),都默认关闭、没有密码。
 - **默认设置**:时区上海，国内 NTP 服务器。
+- **软件源**:默认用 ImmortalWrt snapshots 的北京大学镜像，内置 ImmortalWrt 签名公钥。为了能装 PassWall、OpenClash 等插件，`dnsmasq` 换成 `dnsmasq-full`,`ip-tiny` 换成 `ip-full`。不要"全部升级",会把固件自带的部分界面换成别的版本，只装需要的插件即可。
 - **feeds**:`feeds.conf.default` 锁定到当时编译用的提交。
 
 两版都有:Argon 主题并设为默认、中文界面、主机名 Yongwrt、`CONFIG_KMODS_REPO` 选项(内核模块源指向自建仓库，见下文)。分区都从闪存里的分区表读取。
@@ -70,6 +72,7 @@ NSS 版(`nss`):
 
 - **两版都通过**:U-Boot 网页刷入闪存、四个网口、三个频段、保留配置的系统内升级、在线安装内核模块。
 - **NSS 版满载**:局域网平均 761 Mbps 持续灌入 10 分钟，同时多次跑满宽带下载，没有重启和报错，最高 47 °C。
+- **NSS 版软件源(2026-12-27)**:在另一台 HomeWRK 上在线安装了 PassWall、OpenClash、HomeProxy、ZeroTier、DiskMan、AdGuard Home 和 Docker，主程序都能运行，后台页面都能打开，重启后正常。没有测代理节点的实际效果。内核模块下载偶尔连接失败，运行 `apk fix` 重试即可。
 - **还没测**:连续运行几天的稳定性、千兆宽带、PPPoE 拨号、恢复原厂。
 
 测速条件：中国移动 300M/50M,WAN 接主路由;手机安卓 17、插电、约 2 米,speedtest.cn,每项一次;有线是电脑经路由器上网，两版用同一个程序和同一批站点。NSS 版测速时从内存启动，Wi-Fi 有加密;普通版测速时没有加密。
