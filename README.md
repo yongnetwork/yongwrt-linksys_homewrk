@@ -72,7 +72,7 @@ NSS 版(`nss`):
 
 - **两版都通过**:U-Boot 网页刷入闪存、四个网口、三个频段、保留配置的系统内升级、在线安装内核模块。
 - **NSS 版满载**:局域网平均 761 Mbps 持续灌入 10 分钟，同时多次跑满宽带下载，没有重启和报错，最高 47 °C。
-- **NSS 版软件源(2026-12-27)**:在另一台 HomeWRK 上在线安装了 PassWall、OpenClash、HomeProxy、ZeroTier、DiskMan、AdGuard Home 和 Docker，主程序都能运行，后台页面都能打开，重启后正常。没有测代理节点的实际效果。内核模块下载偶尔连接失败，运行 `apk fix` 重试即可。
+- **NSS 版软件源(2026-12-27)**:在另一台 HomeWRK 上在线安装了 PassWall、OpenClash、HomeProxy、ZeroTier、DiskMan、AdGuard Home 和 Docker，后台页面都能打开，除 OpenClash 外主程序都能运行(OpenClash 的内核要在它的页面里另外下载，没有测)，重启后正常。没有测代理节点的实际效果。内核模块下载偶尔连接失败，运行 `apk fix` 重试即可。
 - **还没测**:连续运行几天的稳定性、千兆宽带、PPPoE 拨号、恢复原厂。
 
 测速条件：中国移动 300M/50M,WAN 接主路由;手机安卓 17、插电、约 2 米,speedtest.cn,每项一次;有线是电脑经路由器上网，两版用同一个程序和同一批站点。NSS 版测速时从内存启动，Wi-Fi 有加密;普通版测速时没有加密。
