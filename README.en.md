@@ -19,7 +19,7 @@ This repository holds firmware source only. U-Boot and the partition table are n
 
 - Flash the custom U-Boot and the 950 MiB partition table from the guide first, then the firmware. The stock system has no known root password, so the first install needs the case opened and a TTL serial cable.
 - Neither stock system boots once the big partition table is written. Back up every partition first. Going back to stock has not been tested on the test unit.
-- Tested on **one HomeWRK** only (Micron 1 GiB NAND, stock system TanazaOS). On any other MX4300 / MX4301, compare the partition layout first and do not flash if it differs.
+- Tested on **two HomeWRK units** only (Micron 1 GiB NAND, stock system TanazaOS). On any other MX4300 / MX4301, compare the partition layout first and do not flash if it differs.
 - To switch between the two builds, flash from the U-Boot web page and do not keep settings.
 - To open the U-Boot web page: unplug the power, hold reset, plug the power in, release after the light has blinked for about 3 seconds, then open http://192.168.1.1. If it does not open, give the computer the fixed address `192.168.1.3`.
 
@@ -43,7 +43,8 @@ This repository holds firmware source only. U-Boot and the partition table are n
 | Space for packages | about 821 MB | about 818 MB |
 | Wi-Fi by default | on, **no password** | off until you set a password |
 | File names | `immortalwrt-*` | `openwrt-*-nss-*` |
-| Online packages | ImmortalWrt 25.12 | ImmortalWrt snapshots (PKU mirror) |
+| Online packages | ImmortalWrt 25.12 (PKU mirror) | ImmortalWrt snapshots (PKU mirror) |
+| App store | iStore 0.2.1 | iStore 0.2.1 |
 | Pick it for | stability and a full package set | CPU headroom, if a development snapshot is fine |
 
 ## Changes
@@ -52,7 +53,8 @@ This repository holds firmware source only. U-Boot and the partition table are n
 - **Upper 5 GHz band (normal)**: upstream picks channel 100, which country code CN does not allow, so the radio did not start. The default is now 149.
 - **Default Wi-Fi (NSS)**: three bands on channels 36 / 1 / 149, all off and without a password.
 - **Package source (NSS)**: ImmortalWrt snapshots through the Peking University mirror, with the ImmortalWrt signing key included. `dnsmasq-full` and `ip-full` replace the small versions so that PassWall, OpenClash and similar apps can be installed. Do not upgrade all packages at once, because that replaces parts of the web interface with other versions. Outside China you can replace `https://mirrors.pku.edu.cn/immortalwrt` with `https://downloads.immortalwrt.org` in `/etc/apk/repositories.d/distfeeds.list`.
-- **Both**: Argon as the default theme, Chinese interface, hostname Yongwrt, self-hosted kernel module feed.
+- **Package source (normal)**: ImmortalWrt 25.12 through the Peking University mirror, same content as the official server. The replacement above works here too.
+- **Both**: the [iStore](https://github.com/istoreos/istore) app store (`package/istore/`, commit `326d21c5a924`, unmodified), Argon as the default theme, Chinese interface, hostname Yongwrt, self-hosted kernel module feed.
 
 ## Test results
 
@@ -61,6 +63,7 @@ Tested on real hardware on 2026-12-26:
 - **Passed on both**: flashing from the U-Boot web page, all four ports, all three bands, sysupgrade with settings kept, installing kernel modules online.
 - **NSS under load**: 761 Mbps average into the router over the LAN for 10 minutes, with repeated full-speed downloads over the WAN: no reboot, no errors, 47 °C at most.
 - **NSS package source (2026-12-27)**: PassWall, OpenClash, HomeProxy, ZeroTier, DiskMan, AdGuard Home and Docker were installed online on a second HomeWRK. All pages open and the main programs run, except that the OpenClash core, which is downloaded separately from its page, was not tested; the router was fine after a reboot. Real proxy nodes were not tested. A kernel module download can occasionally fail to connect; run `apk fix` to retry.
+- **iStore (2026-12-28)**: on both builds, DDNSTO, Lucky, LinkEase, OpenList, Homebox, Tailscale, Aria2, SmartDNS, DiskMan and iStoreX (which also brings in Docker) were installed from iStore on real hardware. All pages open, and uninstalling and rebooting work. The apps were not tested with real accounts. Aria2 only starts once its download folder exists.
 - **Not tested**: running for several days, gigabit internet, PPPoE, going back to stock.
 
 China Mobile 300M/50M line, WAN connected to the main router; phone results from speedtest.cn, one run each. The NSS build was booted from RAM for the speed tests and its Wi-Fi was encrypted; the normal build's Wi-Fi was open.
@@ -109,8 +112,16 @@ make -j$(nproc) IGNORE_ERRORS=m
 - Hostname `Yongwrt`
 - Wi-Fi is on and open in the normal build, so set a password right away; it is off in the NSS build
 
+## About iStore
+
+- Menu "iStore"; it needs an internet connection. The apps come from iStore's own server and are not maintained here. The store and most apps are in Chinese.
+- In a simulation on a PC, 146 of the 149 iStore apps can be installed on the normal build and 145 on the NSS build. The exceptions are `codex-istore` (x86 only), `pgyvpn`, `virtualdog` and, on NSS, `netdata`.
+- iStore creates a device ID from the MD5 of a port's MAC address, stores it in `/etc/.app_store.id`, and its web page can read it.
+- To leave it out, remove `CONFIG_PACKAGE_luci-app-store=y` from the config before building.
+
 ## Credits
 
+- App store: [istoreos/istore](https://github.com/istoreos/istore) (MIT)
 - NSS / PPE forwarding: [JuliusBairaktaris/openwrt-ppe-nss](https://github.com/JuliusBairaktaris/openwrt-ppe-nss) and [Qualcommax_NSS_Builder](https://github.com/JuliusBairaktaris/Qualcommax_NSS_Builder)
 - Theme: [jerrykuku/luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) (Apache-2.0)
 
