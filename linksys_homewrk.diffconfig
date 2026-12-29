@@ -9,6 +9,7 @@ CONFIG_NSS_MEM_PROFILE_MEDIUM=y
 CONFIG_PACKAGE_kmod-crypto-acompress=y
 CONFIG_PACKAGE_kmod-lib-lzo=y
 CONFIG_PACKAGE_kmod-zram=y
+CONFIG_PACKAGE_lsblk=y
 CONFIG_PACKAGE_luci-app-store=y
 CONFIG_PACKAGE_luci-compat=y
 CONFIG_PACKAGE_luci-theme-argon=y

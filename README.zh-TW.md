@@ -42,7 +42,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 韌體原始碼，950 MiB 大分區，分普
 | 開機後可用記憶體 | 約 1.65 GB | 約 1.56 GB |
 | 套件空間 | 約 821 MB | 約 818 MB |
 | Wi-Fi 預設狀態 | 開啟，**沒有密碼** | 關閉，設好密碼再打開 |
-| 韌體檔名 | `immortalwrt-*` | `openwrt-*-nss-*` |
+| 韌體檔名 | `Yongwrt-*` | `openwrt-*-nss-*` |
 | 線上套件來源 | ImmortalWrt 25.12(北大鏡像) | ImmortalWrt snapshots(北大鏡像) |
 | 應用商店 | iStore 0.2.1 | iStore 0.2.1 |
 | 適合 | 求穩、套件齊全 | 想要 CPU 餘裕，能接受開發版系統 |
@@ -64,6 +64,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 韌體原始碼，950 MiB 大分區，分普
 - **NSS 版滿載**:區域網路平均 761 Mbps 持續灌入 10 分鐘，同時多次跑滿寬頻下載，沒有重啟和報錯，最高 47 °C。
 - **NSS 版套件來源(2026-12-27)**:在另一台 HomeWRK 上線上安裝了 PassWall、OpenClash、HomeProxy、ZeroTier、DiskMan、AdGuard Home 和 Docker，後台頁面都能打開，除 OpenClash 外主程式都能執行(OpenClash 的核心要在它的頁面裡另外下載，沒有測)，重啟後正常。沒有測代理節點的實際效果。核心模組下載偶爾連線失敗，執行 `apk fix` 重試即可。
 - **iStore(2026-12-28)**:兩版都在實機的 iStore 裡安裝了 DDNSTO、Lucky、易有雲、OpenList、Homebox、Tailscale、Aria2、SmartDNS、DiskMan 和 iStoreX(會一起裝上 Docker 等),後台頁面都能打開，解除安裝和重啟後正常。沒有登入帳號測試各應用的實際功能。Aria2 要先設定存在的下載目錄才能啟動。
+- **2026-12-29 版**:只比 2026-12-28 版多了 `lsblk` 和它的相依套件，核心相同。`lsblk` 在實機上執行正常，整個韌體沒有重新刷機測試。
 - **還沒測**:連續執行幾天的穩定性、Gigabit 寬頻、PPPoE 撥號、恢復原廠。
 
 中國移動 300M/50M,WAN 接主路由;手機用 speedtest.cn,每項一次。NSS 版測速時從記憶體開機、Wi-Fi 有加密，普通版沒有加密。
@@ -94,6 +95,7 @@ Linksys HomeWRK(IPQ8174)的 Yongwrt 韌體原始碼，950 MiB 大分區，分普
 
 - 選單「iStore」,要先連網。應用來自 iStore 自己的伺服器，不由本倉庫維護。
 - 在電腦上模擬安裝 iStore 的 149 個應用:普通版 146 個、NSS 版 145 個可以裝。裝不上的是 `codex-istore`(只支援 x86)、`pgyvpn`、`virtualdog`,NSS 版還有 `netdata`。
+- 韌體自帶 `lsblk`,iStore 裡的 KSpeeder 要用它，沒有的話它的設定頁會出錯。2026-12-28 版沒有帶，執行 `apk update && apk add lsblk` 補上即可。
 - iStore 會用網路埠 MAC 位址的 MD5 產生裝置識別碼，存在 `/etc/.app_store.id`,它的網頁可以讀取。
 
 ## 致謝
